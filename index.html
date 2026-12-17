@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Cargme Grand Prix — 3D Car Racing</title>
+<meta name="description" content="Race 3 supercars across a mountain grand prix circuit with bridges, hairpins and sea views.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a0c10'/%3E%3Cpath d='M10 38 L20 24 L44 24 L54 38 L54 44 L10 44 Z' fill='%23ffb300'/%3E%3Ccircle cx='19' cy='46' r='6' fill='%23eee'/%3E%3Ccircle cx='45' cy='46' r='6' fill='%23eee'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="topbar">
+      <div class="tb-box" id="lap-box">
+        <span class="tb-label">LAP</span><span class="tb-value" id="lap-val">1/3</span>
+      </div>
+      <div class="tb-box" id="pos-box">
+        <span class="tb-label">POS</span><span class="tb-value" id="pos-val">1/4</span>
+      </div>
+      <div class="tb-box wide" id="time-box">
+        <span class="tb-label">TIME</span><span class="tb-value" id="time-val">0:00.0</span>
+      </div>
+      <div class="tb-box wide" id="best-box">
+        <span class="tb-label">BEST</span><span class="tb-value" id="best-val">--:--.-</span>
+      </div>
+    </div>
+    <canvas id="minimap" width="220" height="190"></canvas>
+    <div id="speedo">
+      <div id="speed-num">0</div>
+      <div id="speed-unit">km/h</div>
+      <div id="gear-box">N</div>
+      <div id="speed-bar"><div id="speed-fill"></div></div>
+    </div>
+    <div id="wrongway" class="hidden">WRONG WAY!</div>
+    <div id="toast" class="hidden"></div>
+    <div id="camtoast" class="hidden"></div>
+    <div id="hintbar">↑ Gas &nbsp;·&nbsp; ↓ Brake &nbsp;·&nbsp; ← → Steer &nbsp;·&nbsp; SPACE Drift &nbsp;·&nbsp; C Camera &nbsp;·&nbsp; R Reset &nbsp;·&nbsp; P Pause &nbsp;·&nbsp; M Mute</div>
+    <div id="btns">
+      <button id="btn-cam" title="Camera (C)">CAM</button>
+      <button id="btn-mute" title="Mute (M)">SOUND</button>
+      <button id="btn-full" title="Fullscreen (F)">FULL</button>
+    </div>
+    <!-- touch controls -->
+    <div id="touch" class="hidden">
+      <div class="tzone left">
+        <button class="tbtn" id="t-left">◀</button>
+        <button class="tbtn" id="t-right">▶</button>
+      </div>
+      <div class="tzone right">
+        <button class="tbtn small" id="t-brake">BRK</button>
+        <button class="tbtn big" id="t-gas">GAS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading">
+    <div class="ld-title">CARGME <span>GRAND PRIX</span></div>
+    <div class="ld-bar"><div id="ld-fill"></div></div>
+    <div class="ld-status" id="ld-status">Loading track…</div>
+  </div>
+
+  <!-- Start menu -->
+  <div id="menu" class="hidden">
+    <div class="menu-card">
+      <h1>CARGME <span>GRAND PRIX</span></h1>
+      <p class="menu-sub">3 laps · Mountain circuit · Beat 3 rivals</p>
+      <div class="keys">
+        <div class="krow"><span class="key">W</span><span class="key">▲</span><em>Accelerate</em></div>
+        <div class="krow"><span class="key">S</span><span class="key">▼</span><em>Brake / Reverse</em></div>
+        <div class="krow"><span class="key">A</span><span class="key">◀</span><span class="key">D</span><span class="key">▶</span><em>Steer</em></div>
+        <div class="krow"><span class="key wide">SPACE</span><em>Handbrake drift</em></div>
+        <div class="krow"><span class="key">C</span><em>Camera (5 views)</em><span class="key">R</span><em>Reset car</em></div>
+      </div>
+      <button id="btn-start">START RACE</button>
+      <p class="menu-tip">Tip: press any key to skip straight to the grid</p>
+    </div>
+  </div>
+
+  <!-- Countdown -->
+  <div id="countdown" class="hidden"><span id="cd-num">3</span></div>
+
+  <!-- Pause -->
+  <div id="pause" class="hidden">
+    <div class="menu-card small">
+      <h2>PAUSED</h2>
+      <button id="btn-resume">RESUME</button>
+      <button id="btn-restart" class="alt">RESTART RACE</button>
+      <button id="btn-quitmenu" class="alt">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results" class="hidden">
+    <div class="menu-card">
+      <h2 id="res-title">RACE FINISHED</h2>
+      <div id="res-standings"></div>
+      <div id="res-best"></div>
+      <button id="btn-again">RACE AGAIN</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
