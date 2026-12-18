@@ -76,12 +76,15 @@ function setLoad(p, msg) {
 }
 
 async function boot() {
-  setLoad(0.02, 'Loading circuit data…');
-  await track.loadData();
-  setLoad(0.08, 'Loading track model (9 MB)…');
-  await track.loadModel((p) => setLoad(0.08 + p * 0.52));
-  track.buildPath();
-  setLoad(0.62, 'Loading cars…');
+  setLoad(0.02, 'Loading track model (9 MB)…');
+  const trackObj = await track.loadModel((p) => setLoad(0.02 + p * 0.58));
+  setLoad(0.60, 'Baking track surfaces…');
+  await new Promise(r => setTimeout(r, 30)); // let the progress bar paint
+  track.bakeHeightmap(trackObj);
+  setLoad(0.72, 'Mapping racing line…');
+  await new Promise(r => setTimeout(r, 30));
+  track.buildRoute();
+  setLoad(0.76, 'Loading cars…');
   const loader = new GLTFLoader();
   const carObjs = [];
   let done = 0;
@@ -90,7 +93,7 @@ async function boot() {
     await car.load(loader).catch(err => { console.error('car load fail', cfg.file, err); return null; });
     carObjs.push(car);
     done++;
-    setLoad(0.62 + done / CARS.length * 0.36, `Cars ${done}/${CARS.length}`);
+    setLoad(0.76 + done / CARS.length * 0.22, `Cars ${done}/${CARS.length}`);
     if (cfg.isPlayer) player = car; else aiCars.push(car);
   }
   if (!player) { player = carObjs[0]; }
@@ -392,6 +395,15 @@ function toggleMute() {
   $('btn-mute').textContent = audio.muted ? 'MUTED' : 'SOUND';
   hud.camToast(audio.muted ? 'SOUND OFF' : 'SOUND ON');
 }
+
+// CrazyGames polish: auto-pause when the tab loses focus (fair play + battery)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === State.RACING) {
+    state = State.PAUSED;
+    $('pause').classList.remove('hidden');
+    audio.engineOff();
+  }
+});
 
 // debug/testing hooks (harmless in production)
 window.GAME = { get player(){return player;}, get track(){return track;}, get cams(){return cams;}, get scene(){return scene;}, get camera(){return camera;}, get state(){return state;}, get aiCars(){return aiCars;}, startRace };
