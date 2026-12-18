@@ -94,7 +94,7 @@ async function boot() {
 }
 
 async function bootInner() {
-  setLoad(0.02, 'Loading track model (9 MB)…');
+  setLoad(0.02, 'Loading track model…');
   const trackObj = await track.loadModel((p) => setLoad(0.02 + p * 0.58));
   setLoad(0.60, 'Baking track surfaces…');
   await new Promise(r => setTimeout(r, 30)); // let the progress bar paint
