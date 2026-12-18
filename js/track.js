@@ -22,9 +22,11 @@ export class Track {
   }
 
   loadModel(onProgress) {
-    return new Promise((res, rej) => {
+    // Retry up to 3 times — slow/lost connections must never hang the loading
+    // screen forever (CrazyGames: the game must always reach gameplay).
+    const tryOnce = (attempt) => new Promise((res, rej) => {
       new GLTFLoader().load(
-        'racetrack.glb',
+        'racetrack.glb' + (attempt > 0 ? `?r=${Date.now()}` : ''),
         (gltf) => {
           const obj = gltf.scene;
           obj.traverse(o => {
@@ -43,6 +45,18 @@ export class Track {
         rej
       );
     });
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const run = async () => {
+      let lastErr = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          if (attempt > 0) { await wait(900); onProgress(0); }
+          return await tryOnce(attempt);
+        } catch (e) { lastErr = e; }
+      }
+      throw lastErr || new Error('track load failed');
+    };
+    return run();
   }
 
   // ---------- runtime heightmap bake from GLB triangles ----------

@@ -76,6 +76,24 @@ function setLoad(p, msg) {
 }
 
 async function boot() {
+  try {
+    await bootInner();
+  } catch (err) {
+    console.error('boot failed', err);
+    // Never leave the player on a frozen loading screen (CrazyGames QA rule):
+    // show a clear error + one-click retry instead of an infinite bar.
+    setLoad(1, 'Loading failed — check your internet, then tap Retry.');
+    const btn = document.createElement('button');
+    btn.textContent = 'Retry';
+    btn.style.cssText = 'margin-top:14px;padding:10px 34px;font-size:17px;letter-spacing:1px;border:none;border-radius:8px;background:#e8b32a;color:#1a1a1a;font-weight:700;cursor:pointer';
+    btn.onclick = () => location.reload();
+    const status = $('ld-status');
+    status.insertAdjacentElement('afterend', btn);
+    return;
+  }
+}
+
+async function bootInner() {
   setLoad(0.02, 'Loading track model (9 MB)…');
   const trackObj = await track.loadModel((p) => setLoad(0.02 + p * 0.58));
   setLoad(0.60, 'Baking track surfaces…');
@@ -86,17 +104,15 @@ async function boot() {
   track.buildRoute();
   setLoad(0.76, 'Loading cars…');
   const loader = new GLTFLoader();
-  const carObjs = [];
+  // Load all cars in parallel — 3x faster than sequential on slow connections.
+  const carObjs = CARS.map(cfg => new Car(cfg, track));
   let done = 0;
-  for (const cfg of CARS) {
-    const car = new Car(cfg, track);
-    await car.load(loader).catch(err => { console.error('car load fail', cfg.file, err); return null; });
-    carObjs.push(car);
-    done++;
-    setLoad(0.76 + done / CARS.length * 0.22, `Cars ${done}/${CARS.length}`);
-    if (cfg.isPlayer) player = car; else aiCars.push(car);
-  }
-  if (!player) { player = carObjs[0]; }
+  await Promise.all(carObjs.map(car =>
+    car.load(loader).catch(err => console.error('car load fail', car.cfg.file, err))
+      .finally(() => { done++; setLoad(0.76 + done / CARS.length * 0.22, `Cars ${done}/${CARS.length}`); })
+  ));
+  player = carObjs.find(c => c.cfg.isPlayer && c.model) || carObjs.find(c => c.model) || carObjs[0];
+  for (const c of carObjs) { if (c !== player) aiCars.push(c); }
   scene.add(track.group);
   player.container.traverse(o => { if (o.isMesh) o.castShadow = true; });
   scene.add(player.container);
